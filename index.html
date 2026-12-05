@@ -600,7 +600,45 @@ body.menu-open{overflow:hidden}
     min-height:42px!important;
   }
 }
-        </style>
+        
+/* Original Stories by 9 instrumental soundtrack control */
+.lightbox-music{
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  display:grid!important;
+  place-items:center!important;
+  width:34px!important;
+  height:34px!important;
+  min-width:34px!important;
+  min-height:34px!important;
+  padding:0!important;
+  border:1px solid rgba(255,255,255,.48)!important;
+  border-radius:50%!important;
+  background:rgba(255,255,255,.09)!important;
+  color:#fff!important;
+  cursor:pointer!important;
+  transition:background .2s ease,color .2s ease!important;
+}
+.lightbox-music svg{
+  display:block!important;
+  width:16px!important;
+  height:16px!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.8!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+.lightbox-music .music-off-icon{display:none!important}
+.lightbox-music.is-muted .music-on-icon{display:none!important}
+.lightbox-music.is-muted .music-off-icon{display:block!important}
+.lightbox-music:hover{background:#fff!important;color:#171513!important}
+@media(max-width:560px){
+  .lightbox-music{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}
+  .lightbox-bottom{gap:9px!important}
+}
+
+</style>
     </head>
     <body>
         <div class="topline"></div>
@@ -1145,6 +1183,10 @@ lightbox.innerHTML=`
       <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>
     </button>
     <div class="lightbox-counter" aria-live="polite"></div>
+    <button class="lightbox-music is-playing" type="button" aria-label="Mute background music" title="Mute background music">
+      <svg class="music-on-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <svg class="music-off-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="m3 3 18 18"/></svg>
+    </button>
     <button class="lightbox-download" type="button" aria-label="Download current photo" title="Download this photo">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" /></svg>
     </button>
@@ -1164,6 +1206,12 @@ closeButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6
 document.body.appendChild(closeButton);
 const dotsContainer=lightbox.querySelector('.lightbox-dots');
 const autoplayButton=lightbox.querySelector('.lightbox-autoplay');
+const musicButton=lightbox.querySelector('.lightbox-music');
+const backgroundMusic=new Audio('assets/stories-by-9-original-wedding-piano.wav');
+backgroundMusic.loop=true;
+backgroundMusic.preload='auto';
+backgroundMusic.volume=0.34;
+let musicEnabled=true;
 let activePhoto=0;
 let slideshowTimer=null;
 let slideshowPaused=false;
@@ -1238,6 +1286,26 @@ function updateAutoplayButton(){
   autoplayButton.setAttribute('aria-label',slideshowPaused?'Play slideshow':'Pause slideshow');
   autoplayButton.title=slideshowPaused?'Play slideshow':'Pause slideshow';
 }
+function updateMusicButton(){
+  musicButton.classList.toggle('is-muted',!musicEnabled);
+  musicButton.setAttribute('aria-label',musicEnabled?'Mute background music':'Play background music');
+  musicButton.title=musicEnabled?'Mute background music':'Play background music';
+}
+function startBackgroundMusic(){
+  if(!musicEnabled)return;
+  const playAttempt=backgroundMusic.play();
+  if(playAttempt && typeof playAttempt.catch==='function'){
+    playAttempt.catch(()=>{
+      // Some browsers may block playback; the visitor can tap the music control.
+      musicEnabled=false;
+      updateMusicButton();
+    });
+  }
+}
+function stopBackgroundMusic(){
+  backgroundMusic.pause();
+  backgroundMusic.currentTime=0;
+}
 function openPhoto(index){
   showPhoto(index);
   lightbox.classList.add('open');
@@ -1247,13 +1315,16 @@ function openPhoto(index){
   closeButton.focus();
   slideshowPaused=false;
   updateAutoplayButton();
+  updateMusicButton();
   startSlideshow();
+  startBackgroundMusic();
   requestAnimationFrame(()=>preview.scrollIntoView({behavior:'smooth',block:'center',inline:'center'}));
 }
 function closePhoto(){
   lightbox.classList.remove('open');
   closeButton.classList.remove('visible');
   stopSlideshow();
+  stopBackgroundMusic();
   document.body.style.overflow=links.classList.contains('open')?'hidden':'';
 }
 galleryImages.forEach((img,index)=>img.closest('.gallery-item').addEventListener('click',()=>openPhoto(index)));
@@ -1271,6 +1342,12 @@ autoplayButton.addEventListener('click',()=>{
   updateAutoplayButton();
   if(slideshowPaused)stopSlideshow();
   else startSlideshow();
+});
+musicButton.addEventListener('click',()=>{
+  musicEnabled=!musicEnabled;
+  updateMusicButton();
+  if(musicEnabled)startBackgroundMusic();
+  else backgroundMusic.pause();
 });
 lightbox.addEventListener('click',e=>{if(e.target===lightbox)closePhoto();});
 document.addEventListener('keydown',e=>{
